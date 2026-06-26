@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="470" viewBox="0 0 1180 470" font-family="-apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L7,3 L0,6 z" fill="#444"/>
+    </marker>
+    <pattern id="danger" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)">
+      <rect width="9" height="9" fill="#2f6db5"/>
+      <line x1="0" y1="0" x2="0" y2="9" stroke="#c0392b" stroke-width="3.5"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="1180" height="470" fill="#ffffff"/>
+
+  <!-- title -->
+  <text x="24" y="34" font-size="20" font-weight="700" fill="#1b1b1b">Shutdown race — async @KafkaListener vs. downstream resource</text>
+  <text x="24" y="56" font-size="13" fill="#666">In-flight async work is not bound to the container lifecycle, so it outlives container stop and overlaps resource close.</text>
+
+  <!-- overlap danger band (t4..t8) behind everything -->
+  <rect x="560" y="86" width="300" height="288" fill="#c0392b" opacity="0.07"/>
+  <text x="710" y="100" font-size="11" fill="#c0392b" text-anchor="middle" font-weight="600">overlap window</text>
+
+  <!-- SIGTERM marker (t=0.2) -->
+  <line x1="275" y1="90" x2="275" y2="392" stroke="#555" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="275" y="84" font-size="12" fill="#555" text-anchor="middle" font-weight="600">SIGTERM / context close</text>
+
+  <!-- lane labels -->
+  <text x="20" y="126" font-size="13" font-weight="700" fill="#333">Kafka listener container</text>
+  <text x="20" y="143" font-size="11" fill="#888">SmartLifecycle, high phase</text>
+
+  <text x="20" y="216" font-size="13" font-weight="700" fill="#333">Listener return value</text>
+  <text x="20" y="233" font-size="11" fill="#888">Mono / CompletableFuture / suspend</text>
+
+  <text x="20" y="306" font-size="13" font-weight="700" fill="#333">Downstream resource</text>
+  <text x="20" y="323" font-size="11" fill="#888">DataSource / Mongo / HTTP client</text>
+
+  <!-- lane 1: container stop [t0.3 .. t2.0] -->
+  <rect x="282" y="112" width="128" height="34" rx="5" fill="#6c757d"/>
+  <text x="346" y="134" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">stop()</text>
+  <text x="418" y="118" font-size="11" fill="#555">stops first — poll loop ends, consumer thread returns</text>
+
+  <!-- lane 2: async work [t1 .. t8], solid until t4 then danger hatch -->
+  <rect x="335" y="202" width="225" height="34" rx="5" fill="#2f6db5"/>
+  <rect x="560" y="202" width="300" height="34" fill="url(#danger)"/>
+  <rect x="335" y="202" width="525" height="34" rx="5" fill="none" stroke="#1f4e82" stroke-width="1"/>
+  <text x="447" y="224" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">in-flight async work</text>
+  <text x="868" y="224" font-size="11" fill="#555">completes → ack on closed consumer (lost)</text>
+
+  <!-- lane 3: resource close [t4 .. t7] -->
+  <rect x="560" y="292" width="225" height="34" rx="5" fill="#c0392b"/>
+  <text x="672" y="314" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">resource close()</text>
+  <text x="560" y="286" font-size="11" fill="#555">ordinary bean destruction — runs after container stop</text>
+
+  <!-- error marker at t6, connecting work lane to resource lane -->
+  <line x1="710" y1="236" x2="710" y2="292" stroke="#c0392b" stroke-width="1.6" stroke-dasharray="3 3"/>
+  <circle cx="710" cy="219" r="11" fill="#fff" stroke="#c0392b" stroke-width="2.2"/>
+  <text x="710" y="224" font-size="14" fill="#c0392b" text-anchor="middle" font-weight="800">&#10007;</text>
+  <text x="725" y="258" font-size="11.5" fill="#c0392b" font-weight="700">downstream access after close</text>
+  <text x="725" y="273" font-size="11.5" fill="#c0392b">&#8594; IllegalStateException ("state should be: open")</text>
+
+  <!-- time axis -->
+  <line x1="260" y1="400" x2="880" y2="400" stroke="#444" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="885" y="404" font-size="12" fill="#444">time</text>
+
+  <!-- legend -->
+  <rect x="260" y="430" width="16" height="12" fill="#2f6db5"/>
+  <text x="282" y="440" font-size="11" fill="#444">running</text>
+  <rect x="360" y="430" width="16" height="12" fill="url(#danger)"/>
+  <text x="382" y="440" font-size="11" fill="#444">running while resource is closing (danger)</text>
+  <rect x="650" y="430" width="16" height="12" fill="#c0392b"/>
+  <text x="672" y="440" font-size="11" fill="#444">resource shutting down</text>
+</svg>

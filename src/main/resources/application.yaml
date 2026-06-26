@@ -1,0 +1,9 @@
+spring:
+  kafka:
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+logging:
+  level:
+    com.l7r7.lab.repro: INFO
+    org.springframework.kafka.listener: WARN
