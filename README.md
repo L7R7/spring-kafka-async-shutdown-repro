@@ -59,5 +59,5 @@ to await, nothing to cancel.
 * Spring Boot 4.1.0
 * spring-kafka 4.1.0
 * Kotlin 2.4.0
-* JDK 25
+* JDK 17
 * Gradle 9.6
